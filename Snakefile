@@ -392,6 +392,8 @@ rule fastqc:
         r1_zip = f"fastqc/{{sample}}_r1_fastqc.zip",
         r2_html = f"fastqc/{{sample}}_r2_fastqc.html",
         r2_zip = f"fastqc/{{sample}}_r2_fastqc.zip"
+    benchmark:
+        "benchmarks/fastqc/{sample}.tsv"
     threads: 2
     resources:
         mem_mb = 4000,
@@ -413,6 +415,8 @@ rule multiqc:
         expand(f"fastqc/{{sample}}_r2_fastqc.html", sample=SAMPLES)
     output:
         report = f"{OUTPUT_DIR}/multiqc_report.html"
+    benchmark:
+        "benchmarks/multiqc/multiqc.tsv"
     threads: 2
     resources:
         mem_mb = 4000,
@@ -437,6 +441,8 @@ rule cellranger_count:
         filtered_matrix_dir = directory(f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/filtered_feature_bc_matrix"),
         bam_file = f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/possorted_genome_bam.bam",
         molecule_info = f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/molecule_info.h5"
+    benchmark:
+        "benchmarks/cellranger_count/{sample}.tsv"
     params:
         output_dir = OUTPUT_DIR,
         localcores = config["params"]["localcores"],
@@ -506,6 +512,8 @@ rule spaceranger_count:
         filtered_matrix_dir = directory(f"{OUTPUT_DIR}/spaceranger/{{sample}}/outs/binned_outputs/square_008um/filtered_feature_bc_matrix"),
         cell_matrix_h5 = f"{OUTPUT_DIR}/spaceranger/{{sample}}/outs/segmented_outputs/filtered_feature_cell_matrix.h5",
         cell_segmentations = f"{OUTPUT_DIR}/spaceranger/{{sample}}/outs/segmented_outputs/cell_segmentations.geojson"
+    benchmark:
+        "benchmarks/spaceranger_count/{sample}.tsv"
     params:
         manifest = SPACERANGER.get("pixi_manifest", "envs/spaceranger/pixi.toml"),
         outdir = f"{OUTPUT_DIR}/spaceranger/{{sample}}",
@@ -555,6 +563,8 @@ rule combine_spaceranger_metrics:
         metrics = expand(f"{OUTPUT_DIR}/spaceranger/{{sample}}/outs/metrics_summary.csv", sample=sorted(VISIUMHD_SAMPLES))
     output:
         combined = f"{RESULTS_DIR}/spaceranger_metrics_summary.csv"
+    benchmark:
+        "benchmarks/combine_spaceranger_metrics/combine_spaceranger_metrics.tsv"
     params:
         script = "src/combine_spaceranger_metrics.py"
     threads: 1
@@ -630,6 +640,8 @@ rule squidpy_make_adata:
     output:
         adata = f"{SQUIDPY_DIR}/{{level}}/per_sample/{{sample}}.h5ad",
         qc_figure = f"{SQUIDPY_RESULTS}/{{level}}/qc/{{sample}}_core_assignment.pdf"
+    benchmark:
+        "benchmarks/squidpy_make_adata/{level}/{sample}.tsv"
     threads: squidpy_resource("make_adata", "cpus", 2)
     resources:
         mem_mb = squidpy_resource("make_adata", "mem_mb", 32000),
@@ -673,6 +685,8 @@ rule squidpy_make_adata_cell:
     output:
         adata = f"{SQUIDPY_DIR}/cell/per_sample/{{sample}}.h5ad",
         qc_figure = f"{SQUIDPY_RESULTS}/cell/qc/{{sample}}_core_assignment.pdf"
+    benchmark:
+        "benchmarks/squidpy_make_adata_cell/{sample}.tsv"
     params:
         # optional: Space Ranger only writes it when the local Azimuth model ran
         cell_types = f"{OUTPUT_DIR}/spaceranger/{{sample}}/outs/segmented_outputs/cell_types/Azimuth/cell_types.csv"
@@ -747,6 +761,8 @@ rule squidpy_combine:
         qc_quantiles = f"{SQUIDPY_RESULTS}/{{level}}/qc/quantile_bounds.csv",
         qc_section_table = f"{SQUIDPY_RESULTS}/{{level}}/qc/section_qc.csv",
         qc_section_depth = f"{SQUIDPY_RESULTS}/{{level}}/qc/section_depth.pdf"
+    benchmark:
+        "benchmarks/squidpy_combine/{level}.tsv"
     params:
         qc_group_key = SQUIDPY.get("qc", {}).get("group_key", "core_id"),
         quantile = squidpy_quantile_flags(),
@@ -836,6 +852,8 @@ rule squidpy_cluster:
     output:
         clustered = f"{SQUIDPY_DIR}/{{level}}/clustered.h5ad",
         markers = f"{SQUIDPY_RESULTS}/{{level}}/markers.csv"
+    benchmark:
+        "benchmarks/squidpy_cluster/{level}.tsv"
     params:
         figure_dir = f"{SQUIDPY_RESULTS}/{{level}}/figures",
         n_top_genes = SQUIDPY.get("cluster", {}).get("n_top_genes", 2000),
@@ -891,6 +909,8 @@ rule squidpy_cluster_alt:
     output:
         clustered = f"{SQUIDPY_DIR}/{{level}}/clustered_{{batch_key}}.h5ad",
         markers = f"{SQUIDPY_RESULTS}/{{level}}/markers_{{batch_key}}.csv"
+    benchmark:
+        "benchmarks/squidpy_cluster_alt/{level}/{batch_key}.tsv"
     params:
         figure_dir = f"{SQUIDPY_RESULTS}/{{level}}/figures_{{batch_key}}",
         n_top_genes = SQUIDPY.get("cluster", {}).get("n_top_genes", 2000),
@@ -945,6 +965,8 @@ rule squidpy_spatial_stats:
         nhood = f"{SQUIDPY_RESULTS}/{{level}}/nhood_enrichment_zscore.csv",
         interactions = f"{SQUIDPY_RESULTS}/{{level}}/interaction_matrix.csv",
         centrality = f"{SQUIDPY_RESULTS}/{{level}}/centrality_scores.csv"
+    benchmark:
+        "benchmarks/squidpy_spatial_stats/{level}.tsv"
     params:
         results_dir = f"{SQUIDPY_RESULTS}/{{level}}",
         figure_dir = f"{SQUIDPY_RESULTS}/{{level}}/figures",
@@ -1005,6 +1027,8 @@ rule squidpy_spatial_stats_alt:
         nhood = f"{SQUIDPY_RESULTS}/{{level}}/spatial_stats_{{batch_key}}/nhood_enrichment_zscore.csv",
         interactions = f"{SQUIDPY_RESULTS}/{{level}}/spatial_stats_{{batch_key}}/interaction_matrix.csv",
         centrality = f"{SQUIDPY_RESULTS}/{{level}}/spatial_stats_{{batch_key}}/centrality_scores.csv"
+    benchmark:
+        "benchmarks/squidpy_spatial_stats_alt/{level}/{batch_key}.tsv"
     params:
         results_dir = f"{SQUIDPY_RESULTS}/{{level}}/spatial_stats_{{batch_key}}",
         figure_dir = f"{SQUIDPY_RESULTS}/{{level}}/figures_{{batch_key}}",
@@ -1058,6 +1082,8 @@ rule squidpy_svg:
         clustered = f"{SQUIDPY_DIR}/{{level}}/clustered.h5ad"
     output:
         table = f"{SQUIDPY_RESULTS}/{{level}}/svg/{{sample}}_spatial_autocorr.csv"
+    benchmark:
+        "benchmarks/squidpy_svg/{level}/{sample}.tsv"
     params:
         figure_dir = f"{SQUIDPY_RESULTS}/{{level}}/svg",
         library_key = LIBRARY_KEY,
@@ -1104,6 +1130,8 @@ rule squidpy_ccc:
     output:
         table = f"{SQUIDPY_RESULTS}/{{level}}/ccc/{{condition}}_liana_cellchat.csv",
         figure = f"{SQUIDPY_RESULTS}/{{level}}/ccc/{{condition}}_dotplot.pdf"
+    benchmark:
+        "benchmarks/squidpy_ccc/{level}/{condition}.tsv"
     params:
         groupby = SQUIDPY.get("ccc", {}).get("groupby", "leiden"),
         group_key = SQUIDPY.get("ccc", {}).get("group_key", "condition"),
@@ -1159,6 +1187,8 @@ rule squidpy_image_features:
         clustered = f"{SQUIDPY_DIR}/{{level}}/clustered.h5ad"
     output:
         features = f"{SQUIDPY_DIR}/{{level}}/image_features/{{sample}}.csv"
+    benchmark:
+        "benchmarks/squidpy_image_features/{level}/{sample}.tsv"
     params:
         image_dir = SPACERANGER.get("microscope_image_dir", ""),
         # lambda, or Snakemake reads the literal {token} in the pattern as a wildcard
@@ -1203,6 +1233,8 @@ rule squidpy_spatial_plots:
         clustered = f"{SQUIDPY_DIR}/{{level}}/clustered.h5ad"
     output:
         figure = f"{SQUIDPY_RESULTS}/{{level}}/spatial/{{sample}}_panels.pdf"
+    benchmark:
+        "benchmarks/squidpy_spatial_plots/{level}/{sample}.tsv"
     params:
         library_key = LIBRARY_KEY
     threads: squidpy_resource("spatial_plots", "cpus", 2)
@@ -1243,6 +1275,8 @@ rule squidpy_de:
         per_cluster = f"{SQUIDPY_RESULTS}/{{level}}/de/{{comparison}}/per_cluster.csv",
         samples = f"{SQUIDPY_RESULTS}/{{level}}/de/{{comparison}}/samples.csv",
         volcano = f"{SQUIDPY_RESULTS}/{{level}}/de/{{comparison}}/volcano.pdf"
+    benchmark:
+        "benchmarks/squidpy_de/{level}/{comparison}.tsv"
     params:
         outdir = f"{SQUIDPY_RESULTS}/{{level}}/de/{{comparison}}",
         comparison = lambda wildcards: json.dumps(DE_COMPARISONS[wildcards.comparison]),
@@ -1295,6 +1329,8 @@ rule squidpy_de_alt:
         per_cluster = f"{SQUIDPY_RESULTS}/{{level}}/de_{{batch_key}}/{{comparison}}/per_cluster.csv",
         samples = f"{SQUIDPY_RESULTS}/{{level}}/de_{{batch_key}}/{{comparison}}/samples.csv",
         volcano = f"{SQUIDPY_RESULTS}/{{level}}/de_{{batch_key}}/{{comparison}}/volcano.pdf"
+    benchmark:
+        "benchmarks/squidpy_de_alt/{level}/{batch_key}/{comparison}.tsv"
     params:
         outdir = f"{SQUIDPY_RESULTS}/{{level}}/de_{{batch_key}}/{{comparison}}",
         comparison = lambda wildcards: json.dumps(DE_COMPARISONS[wildcards.comparison]),
@@ -1374,6 +1410,8 @@ rule multi_sample_summary:
         metrics_summaries = expand(f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/metrics_summary.csv", sample=SAMPLES)
     output:
         summary = f"{OUTPUT_DIR}/multi_sample_summary.csv"
+    benchmark:
+        "benchmarks/multi_sample_summary/multi_sample_summary.tsv"
     params:
         script = "src/filter_cellranger_out.py",
         mt_thresh = config.get('mt_thresh', 5),
@@ -1467,6 +1505,8 @@ rule collect_web_summaries:
         web_summaries = expand(f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/web_summary.html", sample=SAMPLES)
     output:
         directory(f"{OUTPUT_DIR}/web_summaries")
+    benchmark:
+        "benchmarks/collect_web_summaries/collect_web_summaries.tsv"
     params:
         outdir = f"{OUTPUT_DIR}/web_summaries"
     run:
@@ -1493,6 +1533,8 @@ rule tenx_scvi_integration:
     output:
         combined_adata = f"{OUTPUT_DIR}/scanpy/combined.h5ad",
         integration_results = f"{OUTPUT_DIR}/scanpy/combined_integrated.h5ad"
+    benchmark:
+        "benchmarks/tenx_scvi_integration/tenx_scvi_integration.tsv"
     conda: "scvi-tools"
     params:
         script = "src/tenx_scvi_integration.py",
@@ -1527,6 +1569,8 @@ rule tenx_harmony_integration:
     output:
         combined_adata = f"{OUTPUT_DIR}/scanpy/combined.h5ad",
         integration_results = f"{OUTPUT_DIR}/scanpy/combined_harmony_integrated.h5ad"
+    benchmark:
+        "benchmarks/tenx_harmony_integration/tenx_harmony_integration.tsv"
     conda: "scvi-tools"
     params:
         script = "src/tenx_harmony_integration.py",
@@ -1561,6 +1605,8 @@ rule tenx_harmony_notebook:
        integration_results = f"{OUTPUT_DIR}/scanpy/combined_harmony_integrated.h5ad"
     output:
         integration_notebook = f"{OUTPUT_DIR}/scanpy/inspect_integrated_anndata_combined.ipynb"
+    benchmark:
+        "benchmarks/tenx_harmony_notebook/tenx_harmony_notebook.tsv"
     conda: "scvi-tools"
     params:
         script = "src/submit_harmony_integration.sh",
@@ -1591,6 +1637,8 @@ rule plot_filtering_timeline:
         matrix = f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/filtered_feature_bc_matrix.h5"
     output:
         png = f"{OUTPUT_DIR}/qc/filtering_timeline/{{sample}}.png"
+    benchmark:
+        "benchmarks/plot_filtering_timeline/{sample}.tsv"
     params:
         script = "src/plot_filtering_timeline.py",
         batch_key = config.get("batch_key", "batch"),
@@ -1620,6 +1668,8 @@ rule velocyto:
         sample_folder = f"{OUTPUT_DIR}/{{sample}}"
     output:
         loom = f"{OUTPUT_DIR}/velocyto/{{sample}}.loom"
+    benchmark:
+        "benchmarks/velocyto/{sample}.tsv"
     threads: 4
     shell:
         """
@@ -1636,6 +1686,8 @@ rule scvelo:
         seurat_embeddings = f"{OUTPUT_DIR}/seurat/{{sample}}_embeddings.csv"
     output:
         scvelo_h5ad = f"{OUTPUT_DIR}/scanpy/{{sample}}_scvelo.h5ad"
+    benchmark:
+        "benchmarks/scvelo/{sample}.tsv"
     threads: 2
     shell:
         '''python src/compute_velocity.py {input.anndata_file} {input.loom_file} {input.seurat_embeddings}'''
@@ -1648,6 +1700,8 @@ rule pileup_and_phasing:
         script = "src/pileup_and_phase.R"
     output:
         allele_df = f"{OUTPUT_DIR}/numbat/{{sample}}_allele_counts.tsv.gz"
+    benchmark:
+        "benchmarks/pileup_and_phasing/{sample}.tsv"
     threads: 4
     shell:
         '''Rscript {input.script} --label {wildcards.sample} --samples {wildcards.sample} --bams {input.bam} --barcodes {input.barcodes} --gmap config["gmap"] --snpvcf config["snpvcf"] --paneldir config["paneldir"] --outdir {OUTPUT_DIR}/numbat/{wildcards.sample} --ncores {threads}'''
@@ -1661,6 +1715,8 @@ rule cellbender:
         h5 = f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/raw_feature_bc_matrix.h5"
     output:
         clean_h5 = f"{OUTPUT_DIR}/cellbender/{{sample}}_filtered.h5"
+    benchmark:
+        "benchmarks/cellbender/{sample}.tsv"
     conda:
         "envs/cellbender_env.yaml"
     threads: 8
@@ -1687,6 +1743,8 @@ rule scrublet:
         matrix = f"{OUTPUT_DIR}/cellranger/{{sample}}/outs/filtered_feature_bc_matrix.h5"
     output:
         doublets = f"{OUTPUT_DIR}/scrublet/{{sample}}_doublets.csv"
+    benchmark:
+        "benchmarks/scrublet/{sample}.tsv"
     threads: 2
     resources:
         mem_mb = 8000,
